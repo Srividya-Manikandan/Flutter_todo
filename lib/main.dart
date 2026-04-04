@@ -3,8 +3,11 @@ import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'dart:convert';
+import 'notification_service.dart';
 
-void main() {
+void main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await NotificationService().init();
   runApp(const MyApp());
 }
 
@@ -39,6 +42,16 @@ class _MyHomePageState extends State<MyHomePage> {
   void initState() {
     super.initState();
     _loadTasks();
+    _initNotifications();
+  }
+
+  Future<void> _initNotifications() async {
+    final granted = await NotificationService().requestPermissions();
+    if (!granted && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('⚠️ Background permissions are restricted! Tap the ⚙️ icon to fix.')),
+      );
+    }
   }
 
   // -------------------- Persistence --------------------
@@ -51,7 +64,14 @@ class _MyHomePageState extends State<MyHomePage> {
     final prefs = await SharedPreferences.getInstance();
     final data = prefs.getString('tasks');
     if (data != null) {
-      setState(() => _tasks = List<Map<String, dynamic>>.from(jsonDecode(data)));
+      setState(() {
+        _tasks = List<Map<String, dynamic>>.from(jsonDecode(data));
+        for (var task in _tasks) {
+          if (task['id'] == null) {
+            task['id'] = '${task['title']}${task['deadline']}';
+          }
+        }
+      });
       _autoMarkExpired();
       _sortTasks();
     }
@@ -84,14 +104,17 @@ class _MyHomePageState extends State<MyHomePage> {
 
   // -------------------- CRUD --------------------
   void _addTask(String title, DateTime deadline) {
+    String idString = '$title${deadline.toIso8601String()}';
     setState(() {
       _tasks.add({
+        'id': idString,
         'title': title,
         'deadline': deadline.toIso8601String(),
         'completed': false,
         'expired': false,
       });
     });
+    NotificationService().scheduleTaskReminders(idString, title, deadline);
     _autoMarkExpired();
     _sortTasks();
     _saveTasks();
@@ -102,11 +125,21 @@ class _MyHomePageState extends State<MyHomePage> {
     setState(() {
       task['completed'] = value ?? false;
     });
+    if (task['completed'] == true) {
+      NotificationService().cancelNotifications(task['id']);
+    } else {
+      NotificationService().scheduleTaskReminders(task['id'], task['title'], DateTime.parse(task['deadline']));
+    }
     _saveTasks();
   }
 
   void _clearCompletedExpired() {
     setState(() {
+      for (var t in _tasks) {
+        if (t['completed'] == true || t['expired'] == true) {
+          NotificationService().cancelNotifications(t['id']);
+        }
+      }
       _tasks.removeWhere(
           (t) => t['completed'] == true || t['expired'] == true);
     });
@@ -146,6 +179,7 @@ class _MyHomePageState extends State<MyHomePage> {
                       lastDate: DateTime(2100),
                     );
                     if (pickedDate != null) {
+                      if (!context.mounted) return;
                       final pickedTime = await showTimePicker(
                         context: context,
                         initialTime: TimeOfDay.now(),
@@ -218,6 +252,7 @@ class _MyHomePageState extends State<MyHomePage> {
                       lastDate: DateTime(2100),
                     );
                     if (pickedDate != null) {
+                      if (!context.mounted) return;
                       final pickedTime = await showTimePicker(
                         context: context,
                         initialTime: TimeOfDay.fromDateTime(newDate),
@@ -244,10 +279,13 @@ class _MyHomePageState extends State<MyHomePage> {
               ElevatedButton(
                 child: const Text("Save"),
                 onPressed: () {
+                  NotificationService().cancelNotifications(task['id']);
                   setState(() {
                     task['title'] = titleController.text;
                     task['deadline'] = newDate.toIso8601String();
+                    task['id'] = '${task['title']}${task['deadline']}';
                   });
+                  NotificationService().scheduleTaskReminders(task['id'], task['title'], newDate);
                   _saveTasks();
                   Navigator.pop(context);
                 },
