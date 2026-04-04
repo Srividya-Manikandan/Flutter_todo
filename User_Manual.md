@@ -16,9 +16,12 @@ Tasks change color based on how much time you have left:
 - 🟩 **Green:** "You’re chilling." (> 3 days left)
 - 🟨 **Yellow:** "Maybe start thinking about it?" (< 3 days left)
 - 🟥 **Red:** "SHIPS ARE SINKING! PANIC!" (< 24 hours left)
-- ⬜ **Grey:** "You did it! (Or you missed it... No judgment.)"
+- ⬜ **Inactive:** "You did it! (Or you missed it... No judgment.)"
 
-### 3. The Reminders (The Gentle & Not-So-Gentle Nudges)
+### 3. The "Washing Machine" (The Bin Button) 🧺
+Feeling like your list is getting too cluttered? Tap the **"Bin" (Delete Sweep)** icon in the top right. It instantly washes out every single task that is either completed or expired. **Safety First:** Don't worry, it won't touch your fresh, active tasks!
+
+### 4. The Reminders (The Gentle & Not-So-Gentle Nudges)
 This is the best part! Our app has three "personality phases" for reminders:
 
 - **5 Hours Left (The Gentle Whisper):** Usually a sweet or funny "Hey, just a tiny reminder... future you will be grateful 😌"
@@ -46,4 +49,4 @@ If notifications aren't showing up, your phone's battery management is probably 
 -   **Rule #2:** If you finish a task, tap it! Watching it turn grey is incredibly satisfying.
 -   **Rule #3:** Have fun being productive! 🎯
 
-*Built with ❤️ (and a lot of coffee) by your friendly neighborhood developer.*
+*Built with ❤️ by your friendly neighborhood developer.*

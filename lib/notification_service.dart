@@ -1,4 +1,3 @@
-import 'dart:math';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
@@ -6,6 +5,7 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:android_intent_plus/android_intent.dart';
 import 'package:android_intent_plus/flag.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'dart:io' show Platform;
 
 class NotificationService {
@@ -37,7 +37,7 @@ class NotificationService {
     "Clock is ticking ⏰ '\$title' won't finish itself",
     "Friendly warning ⚠️ '\$title' deadline approaching",
     "Productivity mode: maybe now? 😅 '\$title'",
-    "3 hours left… procrastination window closing 🚪",
+    "3 hours left for '\$title'… procrastination window closing 🚪",
     "'\$title' is entering the 'you should start now' zone 😄",
     "Not panic time yet 😌 but maybe start '\$title'",
     "This is your sign 📢 start '\$title'",
@@ -48,8 +48,8 @@ class NotificationService {
     "Okay NOW we panic 😱 1 hour left for '\$title'",
     "This is not a drill ⚠️ '\$title' deadline incoming!",
     "Speed mode activated ⚡ finish '\$title'!",
-    "Last 60 minutes ⏰ Procrastination boss fight begins",
-    "🚨 LAST HOUR 🚨 Future you is watching 😭",
+    "Last 60 minutes for '\$title'⏰ Procrastination boss fight begins ",
+    "🚨 LAST HOUR 🚨 Future you is watching the unfinished'\$title'😭",
     "Emergency meeting between you and '\$title' 🚨",
     "If not now… when? 😭 '\$title' ends in 1 hour",
     "Deadline monster approaching 🐲 finish '\$title'!",
@@ -128,18 +128,35 @@ class NotificationService {
     }
   }
 
+  /// Phrase Cycling Logic: Get next index, increment, and loop.
+  Future<int> _getNextIndex(String key, int max) async {
+    final prefs = await SharedPreferences.getInstance();
+    final index = prefs.getInt(key) ?? 0;
+    await prefs.setInt(key, (index + 1) % max);
+    return index;
+  }
+
+  /// Combined Title Fix: Handles '$title' literal replacement robustly.
+  String _processPhrase(String template, String title) {
+    // Robustly replace the literal placeholder $title with the task name
+    return template.replaceAll('\$title', title);
+  }
+
   Future<void> scheduleTaskReminders(
       String idString, String title, DateTime deadline) async {
     int baseId = idString.hashCode.abs() % 100000;
     await cancelNotifications(idString);
 
-    final random = Random();
+    // Get current cycle indices for all three reminders
+    final i5h = await _getNextIndex('phrase_idx_5h', _phrases5h.length);
+    final i3h = await _getNextIndex('phrase_idx_3h', _phrases3h.length);
+    final i1h = await _getNextIndex('phrase_idx_1h', _phrases1h.length);
 
     // 5 hours before
     await _scheduleOne(
       id: baseId + 1,
       title: 'Task Reminder',
-      body: _phrases5h[random.nextInt(_phrases5h.length)].replaceAll('\$title', title),
+      body: _processPhrase(_phrases5h[i5h], title),
       scheduledDate: deadline.subtract(const Duration(hours: 5)),
     );
 
@@ -147,7 +164,7 @@ class NotificationService {
     await _scheduleOne(
       id: baseId + 2,
       title: 'Task Reminder',
-      body: _phrases3h[random.nextInt(_phrases3h.length)].replaceAll('\$title', title),
+      body: _processPhrase(_phrases3h[i3h], title),
       scheduledDate: deadline.subtract(const Duration(hours: 3)),
     );
 
@@ -155,7 +172,7 @@ class NotificationService {
     await _scheduleOne(
       id: baseId + 3,
       title: '🚨 URGENT REMINDER 🚨',
-      body: _phrases1h[random.nextInt(_phrases1h.length)].replaceAll('\$title', title),
+      body: _processPhrase(_phrases1h[i1h], title),
       scheduledDate: deadline.subtract(const Duration(hours: 1)),
     );
   }

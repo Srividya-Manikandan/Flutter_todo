@@ -7,6 +7,7 @@ A sleek, premium, and **completely offline** Task Management application built w
 ## ✨ Features
 
 - **🚀 Smart Reminders:** Never forget a task again with automated notifications at **5 hours, 3 hours, and 1 hour** before your deadline.
+- **🧹 Task Washout:** Use the **"Delete Sweep" (Bin)** icon in the top right to instantly clear all completed or expired tasks.
 - **🎨 Visual Urgency:** Tasks are color-coded based on their deadline:
     - 🟩 **Safe Zone:** > 3 days left.
     - 🟨 **Warning Zone:** < 3 days left.
